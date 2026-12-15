@@ -144,7 +144,7 @@ public:
 __global__ void time_set(float * T, int volsize);
 
 __global__ void time_init(float * T, float * S, float sx, float sy, float sz, float dx, float dy, 
-                          float dz, int sIdx, int sIdy, int sIdz, int nxx, int nzz, int nb);
+                          float dz, int sIdx, int sIdy, int sIdz, int nxx, int nyy, int nzz, int nb);
 
 __global__ void inner_sweep(float * S, float * T, int * sgnt, int * sgnv, int sgni, int sgnj, int sgnk, 
                             int level, int xOffset, int yOffset, int xSweepOffset, int ySweepOffset, int zSweepOffset, 

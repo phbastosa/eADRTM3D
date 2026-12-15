@@ -25,9 +25,11 @@ USER_MESSAGE="
 -------------------------------------------------------------------------------
  \033[34meADRTM3D\033[0;0m
 -------------------------------------------------------------------------------
-\nUsage:\n
-    $ $0 -compile              
-    $ $0 -modeling                      
+\nUsage:
+
+    $ $0 -compile                  # To build ../bin/modeling.exe     
+    $ $0 -modeling                 # To execute the modeling program                 
+    $ $0 -migration                # To execute the migration program                 
 -------------------------------------------------------------------------------
 "
 

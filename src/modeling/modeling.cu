@@ -263,10 +263,10 @@ void Modeling::set_eikonal()
     std::vector<std::vector<int>> sgnv = {{1,1,1}, {0,1,1}, {1,1,0}, {0,1,0}, {1,0,1}, {0,0,1}, {1,0,0}, {0,0,0}};
     std::vector<std::vector<int>> sgnt = {{1,1,1}, {-1,1,1}, {1,1,-1}, {-1,1,-1}, {1,-1,1}, {-1,-1,1}, {1,-1,-1}, {-1,-1,-1}};
 
-    int * h_sgnv = new int[NSWEEPS * MESHDIM]();
-    int * h_sgnt = new int[NSWEEPS * MESHDIM](); 
+    int * h_sgnv = new int[NSWEEPS*MESHDIM]();
+    int * h_sgnt = new int[NSWEEPS*MESHDIM](); 
 
-    for (int index = 0; index < NSWEEPS * MESHDIM; index++)
+    for (int index = 0; index < NSWEEPS*MESHDIM; index++)
     {
         int j = index / NSWEEPS;
         int i = index % NSWEEPS;				
@@ -395,11 +395,12 @@ void Modeling::set_seismogram()
 {
     h_seism_Ps = new float[nt*geometry->nrec]();
     h_seism_Vx = new float[nt*geometry->nrec]();
-    h_seism_Vx = new float[nt*geometry->nrec]();
+    h_seism_Vy = new float[nt*geometry->nrec]();
     h_seism_Vz = new float[nt*geometry->nrec]();
 
     cudaMalloc((void**)&(d_seism_Ps), nt*geometry->nrec*sizeof(float));
     cudaMalloc((void**)&(d_seism_Vx), nt*geometry->nrec*sizeof(float));
+    cudaMalloc((void**)&(d_seism_Vy), nt*geometry->nrec*sizeof(float));
     cudaMalloc((void**)&(d_seism_Vz), nt*geometry->nrec*sizeof(float));
 }
 
@@ -497,67 +498,67 @@ void Modeling::time_propagation()
         export_binary_float(snapshot_folder + "eikonal_" + std::to_string(nz) + "x" + std::to_string(nx) + "x" + std::to_string(ny) + "_shot_" + std::to_string(srcId+1) + ".bin", snapshot_out, nPoints);    
     }
 
-    // for (timeId = 0; timeId < nt + tlag; timeId++)
-    // {
-    //     source_injection();
-    //     compute_velocity();
-    //     compute_pressure();
-    //     compute_snapshots();
-    //     compute_seismogram();    
-    //     show_time_progress();
-    // }
+    for (timeId = 0; timeId < nt + tlag; timeId++)
+    {
+        source_injection();
+        compute_velocity();
+        compute_pressure();
+        compute_snapshots();
+        compute_seismogram();    
+        show_time_progress();
+    }
 }
 
 void Modeling::compute_eikonal()
 {
-    dim3 grd_set(NTHREADS);
-    dim3 blk_set((volsize + grd_set.x - 1) / grd_set.x);
+    dim3 blk_set(NTHREADS);
+    dim3 grd_set((volsize + blk_set.x - 1) / blk_set.x);
 
     time_set<<<grd_set,blk_set>>>(d_T, volsize);
 
-    // dim3 grd_init(1,1,1);
-    // dim3 blk_init(MESHDIM,MESHDIM,MESHDIM);
+    dim3 grd_init(1,1,1);
+    dim3 blk_init(MESHDIM,MESHDIM,MESHDIM);
 
-    // time_init<<<grd_init,blk_init>>>(d_T,d_S,sx,sy,sz,dx,dy,dz,sIdx,sIdy,sIdz,nxx,nzz,nb);
+    time_init<<<grd_init,blk_init>>>(d_T,d_S,sx,sy,sz,dx,dy,dz,sIdx,sIdy,sIdz,nxx,nyy,nzz,nb);
 
-    // for (int sweep = 0; sweep < NSWEEPS; sweep++)
-    // { 
-	//     int start = (sweep == 3 || sweep == 5 || sweep == 6 || sweep == 7) ? total_levels : MESHDIM;
-	//     int end = (start == MESHDIM) ? total_levels + 1 : MESHDIM - 1;
-	//     int incr = (start == MESHDIM) ? true : false;
+    for (int sweep = 0; sweep < NSWEEPS; sweep++)
+    { 
+	    int start = (sweep == 3 || sweep == 5 || sweep == 6 || sweep == 7) ? total_levels : MESHDIM;
+	    int end = (start == MESHDIM) ? total_levels + 1 : MESHDIM - 1;
+	    int incr = (start == MESHDIM) ? true : false;
 
-	//     int xSweepOff = (sweep == 3 || sweep == 4) ? nxx : 0;
-	//     int ySweepOff = (sweep == 2 || sweep == 5) ? nyy : 0;
-	//     int zSweepOff = (sweep == 1 || sweep == 6) ? nzz : 0;
+	    int xSweepOff = (sweep == 3 || sweep == 4) ? nxx : 0;
+	    int ySweepOff = (sweep == 2 || sweep == 5) ? nyy : 0;
+	    int zSweepOff = (sweep == 1 || sweep == 6) ? nzz : 0;
 		
-	//     for (int level = start; level != end; level = (incr) ? level + 1 : level - 1)
-	//     {			
-    //         int xs = max(1, level - (nyy + nzz));	
-    //         int ys = max(1, level - (nxx + nzz));
+	    for (int level = start; level != end; level = (incr) ? level + 1 : level - 1)
+	    {			
+            int xs = max(1, level - (nyy + nzz));	
+            int ys = max(1, level - (nxx + nzz));
             
-    //         int xe = min(nxx, level - (MESHDIM - 1));
-    //         int ye = min(nyy, level - (MESHDIM - 1));	
+            int xe = min(nxx, level - (MESHDIM - 1));
+            int ye = min(nyy, level - (MESHDIM - 1));	
             
-    //         int xr = xe - xs + 1;
-    //         int yr = ye - ys + 1;
+            int xr = xe - xs + 1;
+            int yr = ye - ys + 1;
 
-    //         int nThreads = xr * yr;
+            int nThreads = xr * yr;
                 
-    //         dim3 bs(16, 16, 1);
+            dim3 bs(16, 16, 1);
 
-    //         if (nThreads < 32) { bs.x = xr; bs.y = yr; }  
+            if (nThreads < 32) { bs.x = xr; bs.y = yr; }  
 
-    //         dim3 gs(iDivUp(xr, bs.x), iDivUp(yr , bs.y), 1);
+            dim3 gs(iDivUp(xr, bs.x), iDivUp(yr , bs.y), 1);
                 
-    //         int sgni = sweep + 0*NSWEEPS;
-    //         int sgnj = sweep + 1*NSWEEPS;
-    //         int sgnk = sweep + 2*NSWEEPS;
+            int sgni = sweep + 0*NSWEEPS;
+            int sgnj = sweep + 1*NSWEEPS;
+            int sgnk = sweep + 2*NSWEEPS;
 
-    //         inner_sweep<<<gs, bs>>>(d_S, d_T, d_sgnt, d_sgnv, sgni, sgnj, sgnk, level, xs, ys, 
-    //                                 xSweepOff, ySweepOff, zSweepOff, nxx, nyy, nzz, dx, dy, dz, 
-    //                                 dx2i, dy2i, dz2i, dz2dx2, dz2dy2, dx2dy2, dsum);
-	//     }
-    // }
+            inner_sweep<<<gs, bs>>>(d_S, d_T, d_sgnt, d_sgnv, sgni, sgnj, sgnk, level, xs, ys, 
+                                    xSweepOff, ySweepOff, zSweepOff, nxx, nyy, nzz, dx, dy, dz, 
+                                    dx2i, dy2i, dz2i, dz2dx2, dz2dy2, dx2dy2, dsum);
+	    }
+    }
 }
 
 void Modeling::wavefield_refresh()
@@ -581,8 +582,8 @@ void Modeling::wavefield_refresh()
 
 void Modeling::source_injection()
 {
-    dim3 grid(1,1,1);
-    dim3 block(DGS,DGS,DGS);
+    dim3 block(1,1,1);
+    dim3 grid(DGS,DGS,DGS);
 
     if (timeId < nt) 
         apply_source<<<grid,block>>>(d_Txx, d_Tyy, d_Tzz, d_skw, d_wavelet, sIdx, sIdy, sIdz, timeId, nxx, nzz, dx, dy, dz);     
@@ -590,20 +591,20 @@ void Modeling::source_injection()
 
 void Modeling::compute_velocity()
 {
-    dim3 grd(NTHREADS);
-    dim3 blk((volsize + grd.x - 1) / grd.x);
+    dim3 blk(NTHREADS);
+    dim3 grd((volsize + blk.x - 1) / blk.x);
 
-    // solve_8E2T_velocity<<<grd,blk>>>(d_Vx,d_Vz,d_Txx,d_Tzz,d_Txz,d_T,d_B,d1D,
-    //                                  d2D,dx,dz,dt,timeId,tlag,nxx,nzz,nb);
+    solve_8E2T_velocity<<<grd,blk>>>(d_Vx,d_Vy,d_Vz,d_Txx,d_Tyy,d_Tzz,d_Txz,d_Tyz,d_Txy,d_T,
+                                     d_B,d1D,d2D,d3D,dx,dy,dz,dt,timeId,tlag,nxx,nyy,nzz,nb);
 }
 
 void Modeling::compute_pressure()
 {
-    dim3 grd(NTHREADS);
-    dim3 blk((volsize + grd.x - 1) / grd.x);
+    dim3 blk(NTHREADS);
+    dim3 grd((volsize + blk.x - 1) / blk.x);
 
-    // solve_8E2T_pressure<<<grd,blk>>>(d_Vx,d_Vz,d_Txx,d_Tzz,d_Txz,d_Ps,d_T,
-    //                                  d_L,d_M,timeId,tlag,dx,dz,dt,nxx,nzz);
+    solve_8E2T_pressure<<<grd,blk>>>(d_Vx,d_Vy,d_Vz,d_Txx,d_Tyy,d_Tzz,d_Txz,d_Tyz,d_Txy,
+                                     d_Ps,d_T,d_M,d_L,timeId,tlag,dx,dy,dz,dt,nxx,nyy,nzz);
 }
 
 void Modeling::compute_snapshots()
@@ -668,8 +669,8 @@ void Modeling::compute_snapshots()
 
 void Modeling::compute_seismogram()
 {    
-    dim3 grd(NTHREADS);
-    dim3 blk((geometry->nrec + grd.x + 1) / grd.x);
+    dim3 blk(NTHREADS);
+    dim3 grd((geometry->nrec + blk.x + 1) / blk.x);
 
     get_seismogram_GPU<<<grd,blk>>>(d_Ps, d_Vx, d_Vy, d_Vz, d_rIdx, d_rIdy, d_rIdz, 
                                     d_rkwPs, d_rkwVx, d_rkwVy, d_rkwVz, d_seism_Ps, 
@@ -723,21 +724,23 @@ __global__ void time_set(float * T, int volsize)
 }
 
 __global__ void time_init(float * T, float * S, float sx, float sy, float sz, float dx, float dy, 
-                          float dz, int sIdx, int sIdy, int sIdz, int nxx, int nzz, int nb)
+                          float dz, int sIdx, int sIdy, int sIdz, int nxx, int nyy, int nzz, int nb)
 {
     int i = threadIdx.x + blockIdx.x * blockDim.x;
     int j = threadIdx.y + blockIdx.y * blockDim.y;
     int k = threadIdx.z + blockIdx.z * blockDim.z;
 
-    int yi = sIdy + (k - 1);
-    int xi = sIdx + (j - 1);
     int zi = sIdz + (i - 1);
+    int xi = sIdx + (j - 1);
+    int yi = sIdy + (k - 1);
 
-    int index = zi + xi*nzz + yi*nxx*nzz;
+    int index = zi + xi * nzz + yi * nxx * nzz;
 
-    T[index] = S[index] * sqrtf(powf((xi - nb)*dx - sx, 2.0f) + 
-                                powf((yi - nb)*dy - sy, 2.0f) +
-                                powf((zi - nb)*dz - sz, 2.0f));
+    float rx = (xi - nb) * dx - sx;
+    float ry = (yi - nb) * dy - sy;
+    float rz = (zi - nb) * dz - sz;
+
+    T[index] = S[index] * sqrtf(rx*rx + ry*ry + rz*rz);
 }
 
 __global__ void inner_sweep(float * S, float * T, int * sgnt, int * sgnv, int sgni, int sgnj, int sgnk, 
@@ -972,10 +975,14 @@ __global__ void solve_8E2T_velocity(float * Vx, float * Vy, float * Vz, float * 
 
             float damper = get_boundary_damper(damp1D, damp2D, damp3D, i, j, k, nxx, nyy, nzz, nb);
 
-            Vx[index] += damper*dt*Bx*(dTxx_dx + dTxy_dy + dTxz_dz); 
-            Vy[index] += damper*dt*By*(dTxy_dx + dTyy_dy + dTyz_dz); 
-            Vz[index] += damper*dt*Bz*(dTxz_dx + dTyz_dy + dTzz_dz);
-        
+            Vx[index] += dt*Bx*(dTxx_dx + dTxy_dy + dTxz_dz); 
+            Vy[index] += dt*By*(dTxy_dx + dTyy_dy + dTyz_dz); 
+            Vz[index] += dt*Bz*(dTxz_dx + dTyz_dy + dTzz_dz);
+
+            Vx[index] *= damper;
+            Vy[index] *= damper;
+            Vz[index] *= damper;
+            
             Txx[index] *= damper;
             Tyy[index] *= damper;
             Tzz[index] *= damper;

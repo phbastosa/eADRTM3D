@@ -2,8 +2,8 @@ import numpy as np
 
 # Model aspects
 
-nx = 201
-ny = 201
+nx = 501
+ny = 501
 nz = 201
 
 dx = 10.0
@@ -15,7 +15,7 @@ vs = np.array([   0, 1060, 1180])
 ro = np.array([1000, 2400, 2450]) 
 z = np.array([  700, 1000]) 
 
-# Geometry aspects
+# Acquisition Goemetry
 
 nsx = 1        
 nsy = 1        
