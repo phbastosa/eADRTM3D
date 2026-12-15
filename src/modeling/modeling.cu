@@ -488,14 +488,14 @@ void Modeling::time_propagation()
     compute_eikonal();
     wavefield_refresh();
 
-    // if (snapshot)
-    // {
-    //     snapCount = 0;
+    if (snapshot)
+    {
+        snapCount = 0;
 
-    //     cudaMemcpy(snapshot_in, d_T, volsize*sizeof(float), cudaMemcpyDeviceToHost);
-    //     reduce_boundary(snapshot_in, snapshot_out);
-    //     export_binary_float(snapshot_folder + "eikonal_" + std::to_string(nz) + "x" + std::to_string(nx) + "x" + std::to_string(ny) + "_shot_" + std::to_string(srcId+1) + ".bin", snapshot_out, nPoints);    
-    // }
+        cudaMemcpy(snapshot_in, d_T, volsize*sizeof(float), cudaMemcpyDeviceToHost);
+        reduce_boundary(snapshot_in, snapshot_out);
+        export_binary_float(snapshot_folder + "eikonal_" + std::to_string(nz) + "x" + std::to_string(nx) + "x" + std::to_string(ny) + "_shot_" + std::to_string(srcId+1) + ".bin", snapshot_out, nPoints);    
+    }
 
     // for (timeId = 0; timeId < nt + tlag; timeId++)
     // {
@@ -515,49 +515,49 @@ void Modeling::compute_eikonal()
 
     time_set<<<grd_set,blk_set>>>(d_T, volsize);
 
-    dim3 grd_init(1,1,1);
-    dim3 blk_init(MESHDIM,MESHDIM,MESHDIM);
+    // dim3 grd_init(1,1,1);
+    // dim3 blk_init(MESHDIM,MESHDIM,MESHDIM);
 
-    time_init<<<grd_init,blk_init>>>(d_T,d_S,sx,sy,sz,dx,dy,dz,sIdx,sIdy,sIdz,nxx,nzz,nb);
+    // time_init<<<grd_init,blk_init>>>(d_T,d_S,sx,sy,sz,dx,dy,dz,sIdx,sIdy,sIdz,nxx,nzz,nb);
 
-    for (int sweep = 0; sweep < NSWEEPS; sweep++)
-    { 
-	    int start = (sweep == 3 || sweep == 5 || sweep == 6 || sweep == 7) ? total_levels : MESHDIM;
-	    int end = (start == MESHDIM) ? total_levels + 1 : MESHDIM - 1;
-	    int incr = (start == MESHDIM) ? true : false;
+    // for (int sweep = 0; sweep < NSWEEPS; sweep++)
+    // { 
+	//     int start = (sweep == 3 || sweep == 5 || sweep == 6 || sweep == 7) ? total_levels : MESHDIM;
+	//     int end = (start == MESHDIM) ? total_levels + 1 : MESHDIM - 1;
+	//     int incr = (start == MESHDIM) ? true : false;
 
-	    int xSweepOff = (sweep == 3 || sweep == 4) ? nxx : 0;
-	    int ySweepOff = (sweep == 2 || sweep == 5) ? nyy : 0;
-	    int zSweepOff = (sweep == 1 || sweep == 6) ? nzz : 0;
+	//     int xSweepOff = (sweep == 3 || sweep == 4) ? nxx : 0;
+	//     int ySweepOff = (sweep == 2 || sweep == 5) ? nyy : 0;
+	//     int zSweepOff = (sweep == 1 || sweep == 6) ? nzz : 0;
 		
-	    for (int level = start; level != end; level = (incr) ? level + 1 : level - 1)
-	    {			
-            int xs = max(1, level - (nyy + nzz));	
-            int ys = max(1, level - (nxx + nzz));
+	//     for (int level = start; level != end; level = (incr) ? level + 1 : level - 1)
+	//     {			
+    //         int xs = max(1, level - (nyy + nzz));	
+    //         int ys = max(1, level - (nxx + nzz));
             
-            int xe = min(nxx, level - (MESHDIM - 1));
-            int ye = min(nyy, level - (MESHDIM - 1));	
+    //         int xe = min(nxx, level - (MESHDIM - 1));
+    //         int ye = min(nyy, level - (MESHDIM - 1));	
             
-            int xr = xe - xs + 1;
-            int yr = ye - ys + 1;
+    //         int xr = xe - xs + 1;
+    //         int yr = ye - ys + 1;
 
-            int nThreads = xr * yr;
+    //         int nThreads = xr * yr;
                 
-            dim3 bs(16, 16, 1);
+    //         dim3 bs(16, 16, 1);
 
-            if (nThreads < 32) { bs.x = xr; bs.y = yr; }  
+    //         if (nThreads < 32) { bs.x = xr; bs.y = yr; }  
 
-            dim3 gs(iDivUp(xr, bs.x), iDivUp(yr , bs.y), 1);
+    //         dim3 gs(iDivUp(xr, bs.x), iDivUp(yr , bs.y), 1);
                 
-            int sgni = sweep + 0*NSWEEPS;
-            int sgnj = sweep + 1*NSWEEPS;
-            int sgnk = sweep + 2*NSWEEPS;
+    //         int sgni = sweep + 0*NSWEEPS;
+    //         int sgnj = sweep + 1*NSWEEPS;
+    //         int sgnk = sweep + 2*NSWEEPS;
 
-            inner_sweep<<<gs, bs>>>(d_S, d_T, d_sgnt, d_sgnv, sgni, sgnj, sgnk, level, xs, ys, 
-                                    xSweepOff, ySweepOff, zSweepOff, nxx, nyy, nzz, dx, dy, dz, 
-                                    dx2i, dy2i, dz2i, dz2dx2, dz2dy2, dx2dy2, dsum);
-	    }
-    }
+    //         inner_sweep<<<gs, bs>>>(d_S, d_T, d_sgnt, d_sgnv, sgni, sgnj, sgnk, level, xs, ys, 
+    //                                 xSweepOff, ySweepOff, zSweepOff, nxx, nyy, nzz, dx, dy, dz, 
+    //                                 dx2i, dy2i, dz2i, dz2dx2, dz2dy2, dx2dy2, dsum);
+	//     }
+    // }
 }
 
 void Modeling::wavefield_refresh()
