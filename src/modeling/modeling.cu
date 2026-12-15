@@ -1069,7 +1069,7 @@ __global__ void solve_8E2T_pressure(float * Vx, float * Vy, float * Vz, float * 
             const float dVy_dy = (FDM1*(Vy[bsi + bsj + km4] - Vy[bsi + bsj + kp3]) +
                                   FDM2*(Vy[bsi + bsj + kp2] - Vy[bsi + bsj + km3]) +
                                   FDM3*(Vy[bsi + bsj + km2] - Vy[bsi + bsj + kp1]) +
-                                  FDM4*(Vy[bsi + bsj + bsj] - Vy[bsi + bsj + km1])) * inv_dy;
+                                  FDM4*(Vy[bsi + bsj + bsk] - Vy[bsi + bsj + km1])) * inv_dy;
 
             const float dVy_dz = (FDM1*(Vy[im3 + bsj + bsk] - Vy[ip4 + bsj + bsk]) +
                                   FDM2*(Vy[ip3 + bsj + bsk] - Vy[im2 + bsj + bsk]) +
@@ -1099,7 +1099,7 @@ __global__ void solve_8E2T_pressure(float * Vx, float * Vy, float * Vz, float * 
             Txz[index] += dt*Mxz*(dVx_dz + dVz_dx);
             Tyz[index] += dt*Myz*(dVy_dz + dVz_dy);
 
-            P[index] = -0.5f*(Txx[index] + Tyy[index] + Tzz[index]);
+            P[index] = -(Txx[index] + Tyy[index] + Tzz[index]) / 3.0f;
         }
     }
 }
